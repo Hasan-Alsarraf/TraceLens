@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#12151C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TraceLens">
+  <title>TraceLens</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="app/app.css">
+</head>
+<body data-screen="library">
+  <section id="screen-library" class="screen">
+    <header class="app-header">
+      <div class="brand">
+        <h1>TraceLens</h1>
+        <p id="versionCredit" class="credit"></p>
+      </div>
+      <div class="header-actions">
+        <button id="helpBtn" class="ghost round" type="button" data-i18n-title="webapp.help">؟</button>
+        <button id="langBtn" class="ghost" type="button" data-i18n="webapp.lang_toggle"></button>
+      </div>
+    </header>
+    <div id="installHint" class="install-hint" hidden>
+      <span data-i18n="webapp.install_hint"></span>
+      <button id="installHintClose" class="ghost" type="button" data-i18n-title="webapp.close">✕</button>
+    </div>
+    <div class="library-actions">
+      <button id="pickBtn" class="primary big" type="button" data-i18n="webapp.pick_picture"></button>
+      <input id="fileInput" type="file" accept="image/*" hidden>
+    </div>
+    <p id="libraryEmpty" class="empty" data-i18n="webapp.empty" hidden></p>
+    <div id="pictureGrid" class="grid"></div>
+  </section>
+
+  <section id="screen-studio" class="screen" hidden>
+    <header class="bar">
+      <button id="studioBack" class="ghost" type="button" data-i18n="webapp.back"></button>
+      <h2 data-i18n="webapp.studio"></h2>
+      <span id="studioBusy" class="busy" data-i18n="webapp.converting" hidden></span>
+    </header>
+    <div class="preview-wrap"><canvas id="studioPreview"></canvas></div>
+    <div class="view-toggles">
+      <button id="viewOriginalBtn" type="button" aria-pressed="false" data-i18n="webapp.show_original"></button>
+      <button id="paperBtn" type="button" aria-pressed="false" data-i18n="webapp.on_paper"></button>
+    </div>
+    <div class="panel">
+      <div id="modeGroup" class="segmented">
+        <button type="button" data-mode="pencil" data-i18n="webapp.mode_pencil"></button>
+        <button type="button" data-mode="edges" data-i18n="webapp.mode_edges"></button>
+        <button type="button" data-mode="high_contrast" data-i18n="webapp.mode_high_contrast"></button>
+      </div>
+      <label class="slider-row"><span data-i18n="webapp.detail"></span><input id="detail" type="range" dir="ltr" min="1" max="100"><output id="detailValue" dir="ltr"></output></label>
+      <label class="slider-row"><span data-i18n="webapp.threshold"></span><input id="threshold" type="range" dir="ltr" min="1" max="100"><output id="thresholdValue" dir="ltr"></output></label>
+      <label class="slider-row"><span data-i18n="webapp.brightness"></span><input id="brightness" type="range" dir="ltr" min="-100" max="100"><output id="brightnessValue" dir="ltr"></output></label>
+      <label class="slider-row"><span data-i18n="webapp.contrast"></span><input id="contrast" type="range" dir="ltr" min="50" max="200"><output id="contrastValue" dir="ltr"></output></label>
+      <div class="checks">
+        <label><input id="invert" type="checkbox"><span data-i18n="webapp.invert"></span></label>
+        <label><input id="stepsMode" type="checkbox"><span data-i18n="webapp.steps_mode"></span></label>
+      </div>
+      <button id="startTraceBtn" class="primary big" type="button" data-i18n="webapp.start_tracing"></button>
+    </div>
+  </section>
+
+  <section id="screen-trace" class="screen" hidden>
+    <video id="traceCamera" playsinline autoplay muted></video>
+    <canvas id="traceOverlay"></canvas>
+
+    <header class="trace-top">
+      <button id="traceBack" class="tool-pill" type="button" data-i18n="webapp.back"></button>
+      <button id="lensBtn" class="tool-pill" type="button" hidden>
+        <span aria-hidden="true">◎</span> <span data-i18n="webapp.lens"></span>
+      </button>
+      <button id="traceLockBtn" class="tool-pill lock" type="button" aria-pressed="false">
+        <span class="icon" aria-hidden="true">🔓</span><span class="label" data-i18n="phone.lock"></span>
+      </button>
+    </header>
+
+    <div id="stepBar" class="step-bar" hidden>
+      <button id="stepPrev" class="tool-pill" type="button" data-i18n="webapp.prev"></button>
+      <div class="step-text">
+        <strong id="stepTitle"></strong>
+        <span id="stepInstruction"></span>
+      </div>
+      <button id="stepNext" class="tool-pill" type="button" data-i18n="webapp.next"></button>
+    </div>
+
+    <div id="traceMessage" class="trace-message" hidden></div>
+
+    <footer class="trace-tools">
+      <label class="slider">
+        <span data-i18n="phone.opacity"></span>
+        <input id="traceOpacity" type="range" dir="ltr" min="5" max="100" value="60">
+      </label>
+      <div class="slider">
+        <span data-i18n="phone.rotation"></span>
+        <input id="traceRotation" dir="ltr" type="range" min="-180" max="180" step="1" value="0">
+        <output id="traceRotationValue" dir="ltr">0°</output>
+        <button id="traceRotateBtn" class="mini" type="button" data-i18n-title="phone.rotate_90">↻ 90°</button>
+      </div>
+      <div class="buttons">
+        <button id="traceFlipBtn" class="tool" type="button" aria-pressed="false">
+          <span class="icon" aria-hidden="true">⇋</span><span class="label" data-i18n="phone.flip"></span>
+        </button>
+        <button id="traceGridBtn" class="tool" type="button" aria-pressed="false">
+          <span class="icon" aria-hidden="true">▦</span><span class="label" data-i18n="phone.grid"></span>
+        </button>
+        <button id="traceModeBtn" class="tool" type="button" aria-pressed="false" disabled>
+          <span class="icon" aria-hidden="true">🖼</span><span class="label" data-i18n="phone.mode_color"></span>
+        </button>
+        <button id="traceColorBtn" class="tool" type="button">
+          <span id="traceColorSwatch" class="swatch" aria-hidden="true"></span><span class="label" data-i18n="phone.color"></span>
+        </button>
+        <button id="traceResetBtn" class="tool" type="button">
+          <span class="icon" aria-hidden="true">↺</span><span class="label" data-i18n="phone.reset"></span>
+        </button>
+      </div>
+      <p class="hint" data-i18n="phone.gesture_hint"></p>
+    </footer>
+  </section>
+
+  <div id="updateBanner" class="update-banner" hidden>
+    <span data-i18n="webapp.update_available"></span>
+    <button id="updateNowBtn" class="primary" type="button" data-i18n="webapp.update_now"></button>
+    <button id="updateLaterBtn" class="ghost" type="button" data-i18n-title="webapp.update_later">✕</button>
+  </div>
+
+  <dialog id="helpDialog" class="help-dialog">
+    <h3 data-i18n="webapp.help"></h3>
+    <p id="helpBody" class="help-body" data-i18n="webapp.help_body"></p>
+    <form method="dialog"><button class="primary big" data-i18n="webapp.close"></button></form>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script type="module" src="app/main.js"></script>
+</body>
+</html>
